@@ -162,7 +162,7 @@ class CalculatorApp(ft.Container):
                     self.format_number(abs(float(self.result.value)))
                 )
 
-        elif data in ("sin", "cos", "tan"):
+        elif data in ("sin", "cos", "tan", "eˣ", "10ˣ"):
             x = float(self.result.value)
 
             answer = self.scientific_calculate(x, data)
@@ -208,7 +208,10 @@ class CalculatorApp(ft.Container):
 
         elif operator == "tan":
             return math.tan(math.radians(x))
-
+        elif operator == "eˣ":
+            return math.exp(x)
+        elif operator == "10ˣ":
+            return 10 ** x
 
 def main(page: ft.Page):
     page.title = "Appleの電卓のパクリ"
