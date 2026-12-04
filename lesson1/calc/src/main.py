@@ -28,7 +28,7 @@ class ExtraActionButton(CalcButton):
 @ft.control
 class ScientificButton(CalcButton):
     bgcolor: str = "#555555"
-    color: ft.Colors.WHITE
+    color: ft.Colors = ft.Colors.WHITE
 
 
 @ft.control
@@ -47,6 +47,15 @@ class CalculatorApp(ft.Container):
                     controls=[self.result],
                     alignment=ft.MainAxisAlignment.END,
                 ),
+
+                ft.Row(
+                    controls=[
+                        ScientificButton(content="sin", on_click=self.button_clicked),
+                        ScientificButton(content="cos", on_click=self.button_clicked),
+                        ScientificButton(content="tan", on_click=self.button_clicked),
+                    ]
+                ),
+
                 ft.Row(
                     controls=[
                         ExtraActionButton(content="AC", on_click=self.button_clicked),
