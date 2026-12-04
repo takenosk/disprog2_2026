@@ -1,7 +1,7 @@
 from dataclasses import field
 
 import flet as ft
-
+import math
 
 @ft.control
 class CalcButton(ft.Button):
