@@ -25,6 +25,11 @@ class ExtraActionButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.BLUE_GREY_100
     color: ft.Colors = ft.Colors.BLACK
 
+@ft.control
+class ScientificButton(CalcButton):
+    bgcolor: str = "#555555"
+    color: ft.Colors.WHITE
+
 
 @ft.control
 class CalculatorApp(ft.Container):
