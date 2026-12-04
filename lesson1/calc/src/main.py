@@ -3,6 +3,7 @@ from dataclasses import field
 import flet as ft
 import math
 
+
 @ft.control
 class CalcButton(ft.Button):
     expand: int = field(default_factory=lambda: 1)
@@ -24,6 +25,7 @@ class ActionButton(CalcButton):
 class ExtraActionButton(CalcButton):
     bgcolor: ft.Colors = ft.Colors.BLUE_GREY_100
     color: ft.Colors = ft.Colors.BLACK
+
 
 @ft.control
 class ScientificButton(CalcButton):
@@ -82,6 +84,7 @@ class CalculatorApp(ft.Container):
                         ActionButton(content="*", on_click=self.button_clicked),
                     ]
                 ),
+
                 ft.Row(
                     controls=[
                         DigitButton(content="4", on_click=self.button_clicked),
@@ -90,6 +93,7 @@ class CalculatorApp(ft.Container):
                         ActionButton(content="-", on_click=self.button_clicked),
                     ]
                 ),
+
                 ft.Row(
                     controls=[
                         DigitButton(content="1", on_click=self.button_clicked),
@@ -98,6 +102,7 @@ class CalculatorApp(ft.Container):
                         ActionButton(content="+", on_click=self.button_clicked),
                     ]
                 ),
+
                 ft.Row(
                     controls=[
                         DigitButton(
@@ -113,6 +118,7 @@ class CalculatorApp(ft.Container):
     def button_clicked(self, e):
         data = e.control.content
         print(f"Button clicked with data = {data}")
+
         if self.result.value == "Error" or data == "AC":
             self.result.value = "0"
             self.reset()
@@ -129,10 +135,12 @@ class CalculatorApp(ft.Container):
                 self.operand1, float(self.result.value), self.operator
             )
             self.operator = data
+
             if self.result.value == "Error":
                 self.operand1 = "0"
             else:
                 self.operand1 = float(self.result.value)
+
             self.new_operand = True
 
         elif data in ("="):
@@ -153,6 +161,14 @@ class CalculatorApp(ft.Container):
                 self.result.value = str(
                     self.format_number(abs(float(self.result.value)))
                 )
+
+        elif data in ("sin", "cos", "tan"):
+            x = float(self.result.value)
+
+            answer = self.scientific_calculate(x, data)
+
+            self.result.value = str(round(answer, 10))
+            self.new_operand = True
 
         self.update()
 
@@ -186,10 +202,13 @@ class CalculatorApp(ft.Container):
     def scientific_calculate(self, x, operator):
         if operator == "sin":
             return math.sin(math.radians(x))
+
         elif operator == "cos":
             return math.cos(math.radians(x))
-        elif operator =="tan":
+
+        elif operator == "tan":
             return math.tan(math.radians(x))
+
 
 def main(page: ft.Page):
     page.title = "Appleの電卓のパクリ"
