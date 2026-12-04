@@ -143,17 +143,17 @@ class CalculatorApp(ft.Container):
 
             self.new_operand = True
 
-        elif data in ("="):
+        elif data == "=":
             self.result.value = self.calculate(
                 self.operand1, float(self.result.value), self.operator
             )
             self.reset()
 
-        elif data in ("%"):
+        elif data == "%":
             self.result.value = float(self.result.value) / 100
             self.reset()
 
-        elif data in ("+/-"):
+        elif data == "+/-":
             if float(self.result.value) > 0:
                 self.result.value = "-" + str(self.result.value)
 
@@ -162,13 +162,22 @@ class CalculatorApp(ft.Container):
                     self.format_number(abs(float(self.result.value)))
                 )
 
-        elif data in ("sin", "cos", "tan", "eˣ", "10ˣ", "log₁₀", "ln"):
-            x = float(self.result.value)
+        elif data in ("sin", "cos", "tan", "eˣ", "10ˣ", "ln", "log₁₀"):
+            try:
+                x = float(self.result.value)
 
-            answer = self.scientific_calculate(x, data)
+                answer = self.scientific_calculate(x, data)
 
-            self.result.value = str(round(answer, 10))
-            self.new_operand = True
+                if data in ("sin", "cos", "tan"):
+                    self.result.value = format(round(answer, 10), ".10g")
+                else:
+                    self.result.value = format(answer, ".10g")
+
+                self.new_operand = True
+
+            except (ValueError, OverflowError):
+                self.result.value = "Error"
+                self.reset()
 
         self.update()
 
@@ -207,11 +216,14 @@ class CalculatorApp(ft.Container):
             return math.cos(math.radians(x))
 
         elif operator == "tan":
+            if x % 180 == 90:
+                raise ValueError("tan is undefined")
+
             return math.tan(math.radians(x))
-        
+
         elif operator == "eˣ":
             return math.exp(x)
-        
+
         elif operator == "10ˣ":
             return 10 ** x
 
@@ -220,12 +232,13 @@ class CalculatorApp(ft.Container):
 
         elif operator == "log₁₀":
             return math.log10(x)
+
+
 def main(page: ft.Page):
     page.title = "Appleの電卓のパクリ"
-    # create application instance
+
     calc = CalculatorApp()
 
-    # add application's root control to the page
     page.add(calc)
 
 
