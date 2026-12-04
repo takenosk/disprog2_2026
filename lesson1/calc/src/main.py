@@ -35,7 +35,7 @@ class ScientificButton(CalcButton):
 class CalculatorApp(ft.Container):
     def init(self):
         self.reset()
-        self.width = 350
+        self.width = 400
         self.bgcolor = ft.Colors.BLACK
         self.border_radius = ft.BorderRadius.all(20)
         self.padding = 20
@@ -64,7 +64,7 @@ class CalculatorApp(ft.Container):
                         ScientificButton(content="log₁₀", on_click=self.button_clicked),
                     ]
                 ),
-                
+
                 ft.Row(
                     controls=[
                         ExtraActionButton(content="AC", on_click=self.button_clicked),
@@ -183,6 +183,13 @@ class CalculatorApp(ft.Container):
         self.operand1 = 0
         self.new_operand = True
 
+    def scientific_calculate(self, x, operator):
+        if operator == "sin":
+            return math.sin(math.radians(x))
+        elif operator == "cos":
+            return math.cos(math.radians(x))
+        elif operator =="tan":
+            return math.tan(math.radians(x))
 
 def main(page: ft.Page):
     page.title = "Appleの電卓のパクリ"
