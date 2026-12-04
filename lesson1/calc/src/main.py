@@ -58,12 +58,22 @@ class CalculatorApp(ft.Container):
 
                 ft.Row(
                     controls=[
+                        ScientificButton(content="eˣ", on_click=self.button_clicked),
+                        ScientificButton(content="10ˣ", on_click=self.button_clicked),
+                        ScientificButton(content="ln", on_click=self.button_clicked),
+                        ScientificButton(content="log₁₀", on_click=self.button_clicked),
+                    ]
+                ),
+                
+                ft.Row(
+                    controls=[
                         ExtraActionButton(content="AC", on_click=self.button_clicked),
                         ExtraActionButton(content="+/-", on_click=self.button_clicked),
                         ExtraActionButton(content="%", on_click=self.button_clicked),
                         ActionButton(content="/", on_click=self.button_clicked),
                     ]
                 ),
+
                 ft.Row(
                     controls=[
                         DigitButton(content="7", on_click=self.button_clicked),
