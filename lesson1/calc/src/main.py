@@ -237,6 +237,10 @@ class CalculatorApp(ft.Container):
 def main(page: ft.Page):
     page.title = "Appleの電卓のパクリ"
 
+    page.window.width = 420
+    page.window.height =  420
+    page.window.resizable = False
+
     calc = CalculatorApp()
 
     page.add(calc)
