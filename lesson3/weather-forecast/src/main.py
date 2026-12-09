@@ -29,8 +29,20 @@ def main(page: ft.Page):
         area_code = e.control.data
         area_name = offices[area_code]["name"]
 
-        print(area_code)
-        print(area_name)
+        forecast_url = f"https://www.jma.go.jp/bosai/forecast/data/forecast/{area_code}.json"
+
+        forecast_response = httpx.get(forecast_url)
+        forecast_response.raise_for_status()
+        forecast_json = forecast_response.json()
+
+        weather_data = forecast_json[0]["timeSeries"][0]
+        areas = weather_data["areas"]
+
+        weather = areas[0]["weathers"][0]
+
+        selected_text.value = f"{area_name}\n{weather}"
+        page.update()
+
 
     for code, center in centers.items():
 
