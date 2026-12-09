@@ -77,6 +77,22 @@ def main(page: ft.Page):
         weather = areas[0]["weathers"][0]
         weather_code = areas[0]["weatherCodes"][0]
 
+        wind = areas[0]["winds"][0]
+        wave = areas[0].get("waves",["情報なし"])[0]
+        rain_data = forecast_json[0]["timeSeries"][1]
+        rain = rain_data["areas"][0]["pops"][0]
+        rain_time = rain_data["timeDefines"][0]
+        temp_data = forecast_json[0]["timeSeries"][2]
+        temps = temp_data["areas"][0]["temps"]
+        temp_times = temp_data["timeDefines"] 
+
+        print("風:", wind)
+        print("波:", wave)
+        print("降水確率:", rain)
+        print("降水確率の対象日時:", rain_time)
+        print("気温:", temps)
+        print("気温の対象日時:", temp_times)
+
         image_url = f"https://www.jma.go.jp/bosai/forecast/img/{weather_code}.svg"
 
         selected_text.value = area_name
