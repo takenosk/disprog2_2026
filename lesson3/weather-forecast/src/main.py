@@ -1,4 +1,3 @@
-
 import flet as ft
 import httpx
 
@@ -141,7 +140,6 @@ def main(page: ft.Page):
 
         rain_data = forecast_json[0]["timeSeries"][1]
         rain = rain_data["areas"][0]["pops"][0]
-        rain_time = rain_data["timeDefines"][0]
 
         temp_data = forecast_json[0]["timeSeries"][2]
         temps = temp_data["areas"][0]["temps"]
@@ -150,7 +148,6 @@ def main(page: ft.Page):
         print("風:", wind)
         print("波:", wave)
         print("降水確率:", rain)
-        print("降水確率の対象日時:", rain_time)
         print("気温:", temps)
         print("気温の対象日時:", temp_times)
 
