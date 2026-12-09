@@ -49,7 +49,7 @@ def main(page: ft.Page):
         
         region_list.controls.append(
             ft.ExpansionTile(
-                tittle=ft.Text(center["name"]),
+                title=ft.Text(center["name"]),
                 controls=office_tiles,
             )
         )
@@ -58,10 +58,10 @@ def main(page: ft.Page):
         ft.Row(
             controls=[
                 region_list,
-                ft.VeriticalDivider(width=1),
+                ft.VerticalDivider(width=1),
                 selected_text,
             ],
-            ecpand=True,
+            expand=True,
             vertical_alignment=ft.CrossAxisAlignment.START,
         )
     )
