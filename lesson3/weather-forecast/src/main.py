@@ -70,14 +70,21 @@ def main(page: ft.Page):
         bgcolor="#205A91",
         border_radius=20,
         padding=25,
-        content=ft.Column(
+        content=ft.Row(
             controls=[
-                selected_text,
+                ft.Column(
+                    controls=[
+                        selected_text,
+                        weather_text,
+                        office_text,
+                    ],
+                    spacing=15,
+                    expand=True,
+                ),
                 weather_image,
-                weather_text,
-                office_text,
             ],
-            spacing=15,
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
     )
 
@@ -86,6 +93,7 @@ def main(page: ft.Page):
             bgcolor="#1E293B",
             border_radius=15,
             padding=20,
+            height=160,
             expand=True,
             content=ft.Column(
                 controls=[
@@ -98,6 +106,7 @@ def main(page: ft.Page):
                     value,
                 ],
                 spacing=10,
+                scroll=ft.ScrollMode.AUTO,
             ),
         )
 
@@ -115,7 +124,9 @@ def main(page: ft.Page):
                         ft.Icons.AIR,
                         wind_text,
                     ),
-                ]
+                ],
+                spacing=15,
+                vertical_alignment=ft.CrossAxisAlignment.START,
             ),
             ft.Row(
                 controls=[
@@ -129,10 +140,13 @@ def main(page: ft.Page):
                         ft.Icons.THERMOSTAT,
                         temp_text,
                     ),
-                ]
+                ],
+                spacing=15,
+                vertical_alignment=ft.CrossAxisAlignment.START,
             ),
         ],
         spacing=15,
+        horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
     )
 
     weekly_row = ft.Row(
@@ -154,6 +168,7 @@ def main(page: ft.Page):
                 weekly_row,
             ],
             spacing=15,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         ),
     )
 
@@ -356,6 +371,7 @@ def main(page: ft.Page):
                     expand=True,
                     scroll=ft.ScrollMode.AUTO,
                     spacing=15,
+                    horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
                 ),
             ],
             expand=True,
