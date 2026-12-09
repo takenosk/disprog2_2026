@@ -12,12 +12,17 @@ def main(page: ft.Page):
 
     area_url = "https://www.jma.go.jp/bosai/common/const/area.json"
 
-    response = httpx.get(area_url)
+    response = httpx.get(area_url, timeout=10)
     response.raise_for_status()
     data_json = response.json()
 
     centers = data_json["centers"]
     offices = data_json["offices"]
+
+    forecast_codes = {
+        "014030": "014100",
+        "460040": "460100",
+    }
 
     selected_text = ft.Text(
         "地域を選択してください",
@@ -38,6 +43,12 @@ def main(page: ft.Page):
         "",
         size=14,
         color="#BFDBFE",
+    )
+
+    error_text = ft.Text(
+        "",
+        color="#F87171",
+        visible=False,
     )
 
     rain_text = ft.Text("--", size=30)
@@ -172,14 +183,7 @@ def main(page: ft.Page):
         ),
     )
 
-    def create_weekly_card(date, code, high, low, pop):
-
-        forecast_date = datetime.fromisoformat(date)
-
-        weekdays = ["月", "火", "水", "木", "金", "土", "日"]
-
-        day = forecast_date.strftime("%m/%d")
-        weekday = weekdays[forecast_date.weekday()]
+    def get_weather_icon(code):
 
         icons = {
             "1": ft.Icons.WB_SUNNY,
@@ -188,7 +192,16 @@ def main(page: ft.Page):
             "4": ft.Icons.AC_UNIT,
         }
 
-        weather_icon = icons.get(code[:1], ft.Icons.CLOUD)
+        return icons.get(code[:1], ft.Icons.HELP_OUTLINE)
+
+    def create_weekly_card(date, code, high, low, pop):
+
+        forecast_date = datetime.fromisoformat(date)
+
+        weekdays = ["月", "火", "水", "木", "金", "土", "日"]
+
+        day = forecast_date.strftime("%m/%d")
+        weekday = weekdays[forecast_date.weekday()]
 
         return ft.Container(
             width=100,
@@ -199,7 +212,11 @@ def main(page: ft.Page):
                 controls=[
                     ft.Text(day, size=16),
                     ft.Text(weekday, size=14),
-                    ft.Icon(weather_icon, size=40),
+                    ft.Icon(
+                        get_weather_icon(code),
+                        size=40,
+                        color="#BFDBFE",
+                    ),
                     ft.Text(high, size=20, color="#F87171"),
                     ft.Text(low, size=20, color="#60A5FA"),
                     ft.Divider(),
@@ -215,137 +232,330 @@ def main(page: ft.Page):
         scroll=ft.ScrollMode.AUTO,
     )
 
+    def find_series(series_list, key):
+
+        for series in series_list:
+            for area in series.get("areas", []):
+                if key in area:
+                    return series
+
+        return {}
+
+    def find_area(areas, codes, station_name=None, fallback=False):
+
+        for area in areas:
+            if area["area"]["code"] in codes:
+                return area
+
+        if station_name:
+            for area in areas:
+                if station_name == area["area"]["name"]:
+                    return area
+
+        if fallback and areas:
+            return areas[0]
+
+        return {}
+
+    def first_value(data, key, default="情報なし"):
+
+        values = data.get(key, [])
+
+        if values and values[0] != "":
+            return values[0]
+
+        return default
+
     def select_area(e):
 
         area_code = e.control.data
         area_name = offices[area_code]["name"]
 
-        forecast_url = f"https://www.jma.go.jp/bosai/forecast/data/forecast/{area_code}.json"
+        forecast_code = forecast_codes.get(
+            area_code,
+            area_code,
+        )
+
+        forecast_url = f"https://www.jma.go.jp/bosai/forecast/data/forecast/{forecast_code}.json"
+
+        error_text.visible = False
 
         try:
+
             forecast_response = httpx.get(
                 forecast_url,
                 timeout=10,
             )
+
             forecast_response.raise_for_status()
             forecast_json = forecast_response.json()
 
-        except httpx.HTTPError:
-            page.show_dialog(
-                ft.SnackBar(
-                    content=ft.Text(
-                        f"{area_name}の天気予報を取得できませんでした"
-                    ),
-                    bgcolor="#DC2626",
+            short_series = forecast_json[0]["timeSeries"]
+
+            weekly_series = []
+
+            if len(forecast_json) > 1:
+                weekly_series = forecast_json[1].get(
+                    "timeSeries", []
                 )
-            )
-            return
 
-        weekly_data = forecast_json[1]["timeSeries"]
+            target_codes = [
+                area_code,
+                *offices[area_code].get("children", []),
+            ]
 
-        weekly_weather = weekly_data[0]["areas"][0]
-        weekly_temp = weekly_data[1]["areas"][0]
-
-        weekly_dates = weekly_data[0]["timeDefines"]
-        weekly_codes = weekly_weather["weatherCodes"]
-        weekly_pops = weekly_weather["pops"]
-
-        weekly_temp_dates = weekly_data[1]["timeDefines"]
-        weekly_max = weekly_temp["tempsMax"]
-        weekly_min = weekly_temp["tempsMin"]
-
-        weather_data = forecast_json[0]["timeSeries"][0]
-        areas = weather_data["areas"]
-
-        weather = areas[0]["weathers"][0]
-        weather_code = areas[0]["weatherCodes"][0]
-
-        wind = areas[0]["winds"][0]
-        wave = areas[0].get("waves", ["情報なし"])[0]
-
-        rain_data = forecast_json[0]["timeSeries"][1]
-        rain = rain_data["areas"][0]["pops"][0]
-
-        temp_data = forecast_json[0]["timeSeries"][2]
-        temps = temp_data["areas"][0]["temps"]
-        temp_times = temp_data["timeDefines"]
-
-        tomorrow = (
-            datetime.fromisoformat(forecast_json[0]["reportDatetime"])
-            + timedelta(days=1)
-        ).date()
-
-        max_temp = "情報なし"
-        min_temp = "情報なし"
-
-        for time, temp in zip(temp_times, temps):
-            forecast_time = datetime.fromisoformat(time)
-
-            if forecast_time.date() == tomorrow and temp:
-                if forecast_time.hour == 0:
-                    min_temp = f"{temp}℃"
-                elif forecast_time.hour == 9:
-                    max_temp = f"{temp}℃"
-
-        image_url = f"https://www.jma.go.jp/bosai/forecast/img/{weather_code}.svg"
-
-        selected_text.value = area_name
-        weather_text.value = weather
-        weather_image.src = image_url
-        weather_image.visible = True
-
-        office_text.value = forecast_json[0]["publishingOffice"]
-
-        rain_text.value = f"{rain}%" if rain else "情報なし"
-        wind_text.value = wind
-        wave_text.value = wave
-
-        max_temp_text.value = max_temp
-        min_temp_text.value = min_temp
-
-        weekly_row.controls.clear()
-
-        weekly_temperatures = {
-            datetime.fromisoformat(date).date(): (high, low)
-            for date, high, low in zip(
-                weekly_temp_dates,
-                weekly_max,
-                weekly_min,
-            )
-        }
-
-        for date, code, pop in zip(
-            weekly_dates,
-            weekly_codes,
-            weekly_pops,
-        ):
-
-            forecast_date = datetime.fromisoformat(date).date()
-
-            high, low = weekly_temperatures.get(
-                forecast_date, ("", "")
+            weather_data = find_series(
+                short_series,
+                "weathers",
             )
 
-            high = f"{high}℃" if high else "--"
-            low = f"{low}℃" if low else "--"
-            pop = f"{pop}%" if pop else "--"
+            areas = weather_data.get("areas", [])
 
-            if forecast_date == tomorrow:
-                if high == "--":
-                    high = max_temp
+            selected_area = find_area(
+                areas,
+                target_codes,
+            )
 
-                if low == "--":
-                    low = min_temp
+            if not selected_area:
+                raise ValueError("対象地域の予報がありません")
 
-            weekly_row.controls.append(
-                create_weekly_card(
-                    date,
-                    code,
-                    high,
-                    low,
-                    pop,
+            selected_code = selected_area["area"]["code"]
+
+            weather = first_value(
+                selected_area,
+                "weathers",
+            )
+
+            weather_code = first_value(
+                selected_area,
+                "weatherCodes",
+                "",
+            )
+
+            wind = first_value(
+                selected_area,
+                "winds",
+            )
+
+            wave = first_value(
+                selected_area,
+                "waves",
+            )
+
+            rain_data = find_series(
+                short_series,
+                "pops",
+            )
+
+            rain_area = find_area(
+                rain_data.get("areas", []),
+                [selected_code],
+            )
+
+            if not rain_area:
+                rain_area = find_area(
+                    rain_data.get("areas", []),
+                    target_codes,
                 )
+
+            rain = first_value(
+                rain_area,
+                "pops",
+                "",
             )
+
+            station_names = {
+                "014030": "帯広",
+                "014100": "釧路",
+                "460040": "名瀬",
+                "460100": "鹿児島",
+            }
+
+            station_name = station_names.get(area_code)
+
+            temp_data = find_series(
+                short_series,
+                "temps",
+            )
+
+            temp_area = find_area(
+                temp_data.get("areas", []),
+                target_codes,
+                station_name=station_name,
+                fallback=station_name is None,
+            )
+
+            temps = temp_area.get("temps", [])
+            temp_times = temp_data.get("timeDefines", [])
+
+            tomorrow = (
+                datetime.fromisoformat(
+                    forecast_json[0]["reportDatetime"]
+                )
+                + timedelta(days=1)
+            ).date()
+
+            max_temp = "--"
+            min_temp = "--"
+
+            for time, temp in zip(temp_times, temps):
+
+                forecast_time = datetime.fromisoformat(time)
+
+                if forecast_time.date() == tomorrow and temp:
+
+                    if forecast_time.hour == 0:
+                        min_temp = f"{temp}℃"
+
+                    elif forecast_time.hour == 9:
+                        max_temp = f"{temp}℃"
+
+            weekly_weather_data = find_series(
+                weekly_series,
+                "weatherCodes",
+            )
+
+            weekly_weather = find_area(
+                weekly_weather_data.get("areas", []),
+                [selected_code, *target_codes],
+            )
+
+            weekly_temp_data = find_series(
+                weekly_series,
+                "tempsMax",
+            )
+
+            weekly_temp = find_area(
+                weekly_temp_data.get("areas", []),
+                target_codes,
+                station_name=station_name,
+                fallback=station_name is None,
+            )
+
+            weekly_dates = weekly_weather_data.get(
+                "timeDefines", []
+            )
+
+            weekly_codes = weekly_weather.get(
+                "weatherCodes", []
+            )
+
+            weekly_pops = weekly_weather.get(
+                "pops", []
+            )
+
+            weekly_temp_dates = weekly_temp_data.get(
+                "timeDefines", []
+            )
+
+            weekly_max = weekly_temp.get(
+                "tempsMax", []
+            )
+
+            weekly_min = weekly_temp.get(
+                "tempsMin", []
+            )
+
+            weekly_temperatures = {
+                datetime.fromisoformat(date).date(): (high, low)
+                for date, high, low in zip(
+                    weekly_temp_dates,
+                    weekly_max,
+                    weekly_min,
+                )
+            }
+
+            selected_text.value = area_name
+            weather_text.value = weather
+
+            weather_image.src = (
+                f"https://www.jma.go.jp/bosai/forecast/img/{weather_code}.svg"
+            )
+
+            weather_image.visible = bool(weather_code)
+
+            office_text.value = (
+                f'{forecast_json[0]["publishingOffice"]}'
+                f' / {selected_area["area"]["name"]}'
+            )
+
+            rain_text.value = (
+                f"{rain}%" if rain else "情報なし"
+            )
+
+            wind_text.value = wind
+            wave_text.value = wave
+
+            max_temp_text.value = max_temp
+            min_temp_text.value = min_temp
+
+            weekly_row.controls.clear()
+
+            for i, date in enumerate(weekly_dates):
+
+                if i >= len(weekly_codes):
+                    break
+
+                code = weekly_codes[i]
+
+                pop = (
+                    weekly_pops[i]
+                    if i < len(weekly_pops)
+                    else ""
+                )
+
+                forecast_date = datetime.fromisoformat(
+                    date
+                ).date()
+
+                high, low = weekly_temperatures.get(
+                    forecast_date,
+                    ("", ""),
+                )
+
+                high = f"{high}℃" if high else "--"
+                low = f"{low}℃" if low else "--"
+                pop = f"{pop}%" if pop else "--"
+
+                if forecast_date == tomorrow:
+
+                    if high == "--":
+                        high = max_temp
+
+                    if low == "--":
+                        low = min_temp
+
+                weekly_row.controls.append(
+                    create_weekly_card(
+                        date,
+                        code,
+                        high,
+                        low,
+                        pop,
+                    )
+                )
+
+            if not weekly_row.controls:
+
+                weekly_row.controls.append(
+                    ft.Text("週間天気予報の情報がありません")
+                )
+
+        except (
+            httpx.HTTPError,
+            KeyError,
+            IndexError,
+            ValueError,
+            TypeError,
+        ) as error:
+
+            error_text.value = (
+                f"{area_name}の天気予報を取得できませんでした"
+            )
+
+            error_text.visible = True
+
+            print(error)
 
         page.update()
 
@@ -379,6 +589,7 @@ def main(page: ft.Page):
                 ft.VerticalDivider(width=1),
                 ft.Column(
                     controls=[
+                        error_text,
                         weather_card,
                         detail_cards,
                         weekly_card,
