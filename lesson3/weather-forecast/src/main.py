@@ -5,7 +5,6 @@ import httpx
 def main(page: ft.Page):
     page.title = "天気予報アプリ"
     page.thema_mode = ft.ThemeMode.DARK
-    page.scroll = ft.ScrollMode.AUTO
 
     url = "https://www.jma.go.jp/bosai/common/const/area.json"
 
@@ -16,6 +15,23 @@ def main(page: ft.Page):
     centers = data_json["centers"]
     offices = data_json["offices"]
 
+    selected_text = ft.Text(
+        "地域を選択してください",
+        size = 30
+    )
+
+    region_list = ft.Column(
+        width=260,
+        scroll= ft.ScrollMode.AUTO,
+    )
+
+    def select_area(e):
+        area_code = e.control.data
+        area_name = offices[area_code]["name"]
+
+        print(area_code)
+        print(area_name)
+
     for code, center in centers.items():
 
         office_tiles = []
@@ -24,19 +40,32 @@ def main(page: ft.Page):
             office_name = offices[office_code]["name"]
 
             office_tiles.append(
-                ft.Listtile(
-                    title=ft.Text(office_name)
+                ft.ListTile(
+                    title=ft.Text(office_name),
+                    data=office_code,
+                    on_click=select_area
                 )
             )
         
-        page.add(
+        region_list.controls.append(
             ft.ExpansionTile(
-                title=ft.Text(center["name"]),
+                tittle=ft.Text(center["name"]),
                 controls=office_tiles,
             )
         )
-    print(data_json.keys())
 
+    page.add(
+        ft.Row(
+            controls=[
+                region_list,
+                ft.VeriticalDivider(width=1),
+                selected_text,
+            ],
+            ecpand=True,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        )
+    )
+   
 
 if __name__ == "__main__":
     ft.run(main)
