@@ -135,6 +135,66 @@ def main(page: ft.Page):
         spacing=15,
     )
 
+    weekly_row = ft.Row(
+        scroll=ft.ScrollMode.AUTO,
+        spacing=10,
+    )
+
+    weekly_card = ft.Container(
+        bgcolor="#1E293B",
+        border_radius=20,
+        padding=20,
+        content=ft.Column(
+            controls=[
+                ft.Text(
+                    "週間天気予報",
+                    size=20,
+                    weight=ft.FontWeight.BOLD,
+                ),
+                weekly_row,
+            ],
+            spacing=15,
+        ),
+    )
+
+    def create_weekly_card(date, code, high, low, pop):
+
+        forecast_date = datetime.fromisoformat(date)
+
+        weekdays = ["月", "火", "水", "木", "金", "土", "日"]
+
+        day = forecast_date.strftime("%m/%d")
+        weekday = weekdays[forecast_date.weekday()]
+
+        icons = {
+            "1": ft.Icons.WB_SUNNY,
+            "2": ft.Icons.CLOUD,
+            "3": ft.Icons.WATER_DROP,
+            "4": ft.Icons.AC_UNIT,
+        }
+
+        weather_icon = icons.get(code[:1], ft.Icons.CLOUD)
+
+        return ft.Container(
+            width=100,
+            bgcolor="#101827",
+            border_radius=15,
+            padding=15,
+            content=ft.Column(
+                controls=[
+                    ft.Text(day, size=16),
+                    ft.Text(weekday, size=14),
+                    ft.Icon(weather_icon, size=40),
+                    ft.Text(high, size=20, color="#F87171"),
+                    ft.Text(low, size=20, color="#60A5FA"),
+                    ft.Divider(),
+                    ft.Text(pop, size=16),
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=8,
+            ),
+        )
+
     region_list = ft.Column(
         width=260,
         scroll=ft.ScrollMode.AUTO,
@@ -150,6 +210,19 @@ def main(page: ft.Page):
         forecast_response = httpx.get(forecast_url)
         forecast_response.raise_for_status()
         forecast_json = forecast_response.json()
+
+        weekly_data = forecast_json[1]["timeSeries"]
+
+        weekly_weather = weekly_data[0]["areas"][0]
+        weekly_temp = weekly_data[1]["areas"][0]
+
+        weekly_dates = weekly_data[0]["timeDefines"]
+        weekly_codes = weekly_weather["weatherCodes"]
+        weekly_pops = weekly_weather["pops"]
+
+        weekly_temp_dates = weekly_data[1]["timeDefines"]
+        weekly_max = weekly_temp["tempsMax"]
+        weekly_min = weekly_temp["tempsMin"]
 
         weather_data = forecast_json[0]["timeSeries"][0]
         areas = weather_data["areas"]
@@ -184,12 +257,6 @@ def main(page: ft.Page):
                 elif forecast_time.hour == 9:
                     max_temp = f"{temp}℃"
 
-        print("風:", wind)
-        print("波:", wave)
-        print("降水確率:", rain)
-        print("最高気温:", max_temp)
-        print("最低気温:", min_temp)
-
         image_url = f"https://www.jma.go.jp/bosai/forecast/img/{weather_code}.svg"
 
         selected_text.value = area_name
@@ -205,6 +272,50 @@ def main(page: ft.Page):
 
         max_temp_text.value = max_temp
         min_temp_text.value = min_temp
+
+        weekly_row.controls.clear()
+
+        weekly_temperatures = {
+            datetime.fromisoformat(date).date(): (high, low)
+            for date, high, low in zip(
+                weekly_temp_dates,
+                weekly_max,
+                weekly_min,
+            )
+        }
+
+        for date, code, pop in zip(
+            weekly_dates,
+            weekly_codes,
+            weekly_pops,
+        ):
+
+            forecast_date = datetime.fromisoformat(date).date()
+
+            high, low = weekly_temperatures.get(
+                forecast_date, ("", "")
+            )
+
+            high = f"{high}℃" if high else "--"
+            low = f"{low}℃" if low else "--"
+            pop = f"{pop}%" if pop else "--"
+
+            if forecast_date == tomorrow:
+                if high == "--":
+                    high = max_temp
+
+                if low == "--":
+                    low = min_temp
+
+            weekly_row.controls.append(
+                create_weekly_card(
+                    date,
+                    code,
+                    high,
+                    low,
+                    pop,
+                )
+            )
 
         page.update()
 
@@ -240,6 +351,7 @@ def main(page: ft.Page):
                     controls=[
                         weather_card,
                         detail_cards,
+                        weekly_card,
                     ],
                     expand=True,
                     scroll=ft.ScrollMode.AUTO,
