@@ -4,7 +4,9 @@ import httpx
 
 def main(page: ft.Page):
     page.title = "天気予報アプリ"
-    page.thema_mode = ft.ThemeMode.DARK
+    page.theme_mode = ft.ThemeMode.DARK
+    page.bgcolor = "#101827"
+    page.padding = 20
 
     url = "https://www.jma.go.jp/bosai/common/const/area.json"
 
@@ -17,12 +19,46 @@ def main(page: ft.Page):
 
     selected_text = ft.Text(
         "地域を選択してください",
-        size = 30
+        size = 30,
+        weight= ft.FontWeight.BOLD,
+    )
+
+    weather_text = ft.Text(
+        "",
+        size = 24,
+    )
+
+    weather_image = ft.Image(
+        src="",
+        width=120,
+        height=120,
+        visible=False,
+    )
+    office_text = ft.Text(
+        "",
+        size= 14,
+        color= "#BFDBFE"
     )
 
     region_list = ft.Column(
         width=260,
         scroll= ft.ScrollMode.AUTO,
+    )
+
+    weather_card = ft.Container(
+        bgcolor = "#205A91",
+        border_radius = 20,
+        padding = 25,
+        expand = True,
+        content=ft.Column(
+            controls=[
+                selected_text,
+                weather_image,
+                weather_text,
+                office_text,
+            ],
+            spacing = 15,
+        )
     )
 
     def select_area(e):
@@ -39,8 +75,17 @@ def main(page: ft.Page):
         areas = weather_data["areas"]
 
         weather = areas[0]["weathers"][0]
+        weather_code = areas[0]["weatherCodes"][0]
 
-        selected_text.value = f"{area_name}\n{weather}"
+        image_url = f"https://www.jma.go.jp/bosai/forecast/img/{weather_code}.svg"
+
+        selected_text.value = area_name
+        weather_text.value = weather
+        weather_image.src = image_url
+        weather_image.visible = True
+
+        office_text.value = forecast_json[0]["publishingOffice"]
+
         page.update()
 
 
@@ -71,7 +116,7 @@ def main(page: ft.Page):
             controls=[
                 region_list,
                 ft.VerticalDivider(width=1),
-                selected_text,
+                weather_card,
             ],
             expand=True,
             vertical_alignment=ft.CrossAxisAlignment.START,
