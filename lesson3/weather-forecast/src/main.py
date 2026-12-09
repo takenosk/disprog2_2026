@@ -222,9 +222,24 @@ def main(page: ft.Page):
 
         forecast_url = f"https://www.jma.go.jp/bosai/forecast/data/forecast/{area_code}.json"
 
-        forecast_response = httpx.get(forecast_url)
-        forecast_response.raise_for_status()
-        forecast_json = forecast_response.json()
+        try:
+            forecast_response = httpx.get(
+                forecast_url,
+                timeout=10,
+            )
+            forecast_response.raise_for_status()
+            forecast_json = forecast_response.json()
+
+        except httpx.HTTPError:
+            page.show_dialog(
+                ft.SnackBar(
+                    content=ft.Text(
+                        f"{area_name}の天気予報を取得できませんでした"
+                    ),
+                    bgcolor="#DC2626",
+                )
+            )
+            return
 
         weekly_data = forecast_json[1]["timeSeries"]
 
