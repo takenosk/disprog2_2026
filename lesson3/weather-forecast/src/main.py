@@ -1,5 +1,6 @@
 import flet as ft
 import httpx
+from datetime import datetime, timedelta
 
 
 def main(page: ft.Page):
@@ -42,7 +43,28 @@ def main(page: ft.Page):
     rain_text = ft.Text("--", size=30)
     wind_text = ft.Text("--", size=18)
     wave_text = ft.Text("--", size=18)
-    temp_text = ft.Text("--", size=30)
+
+    max_temp_text = ft.Text("--", size=26, color="#F87171")
+    min_temp_text = ft.Text("--", size=26, color="#60A5FA")
+
+    temp_text = ft.Row(
+        controls=[
+            ft.Column(
+                controls=[
+                    ft.Text("最高気温", size=14),
+                    max_temp_text,
+                ],
+                expand=True,
+            ),
+            ft.Column(
+                controls=[
+                    ft.Text("最低気温", size=14),
+                    min_temp_text,
+                ],
+                expand=True,
+            ),
+        ]
+    )
 
     weather_card = ft.Container(
         bgcolor="#205A91",
@@ -103,7 +125,7 @@ def main(page: ft.Page):
                         wave_text,
                     ),
                     create_card(
-                        "気温",
+                        "明日の気温",
                         ft.Icons.THERMOSTAT,
                         temp_text,
                     ),
@@ -145,11 +167,28 @@ def main(page: ft.Page):
         temps = temp_data["areas"][0]["temps"]
         temp_times = temp_data["timeDefines"]
 
+        tomorrow = (
+            datetime.fromisoformat(forecast_json[0]["reportDatetime"])
+            + timedelta(days=1)
+        ).date()
+
+        max_temp = "情報なし"
+        min_temp = "情報なし"
+
+        for time, temp in zip(temp_times, temps):
+            forecast_time = datetime.fromisoformat(time)
+
+            if forecast_time.date() == tomorrow and temp:
+                if forecast_time.hour == 0:
+                    min_temp = f"{temp}℃"
+                elif forecast_time.hour == 9:
+                    max_temp = f"{temp}℃"
+
         print("風:", wind)
         print("波:", wave)
         print("降水確率:", rain)
-        print("気温:", temps)
-        print("気温の対象日時:", temp_times)
+        print("最高気温:", max_temp)
+        print("最低気温:", min_temp)
 
         image_url = f"https://www.jma.go.jp/bosai/forecast/img/{weather_code}.svg"
 
@@ -163,7 +202,9 @@ def main(page: ft.Page):
         rain_text.value = f"{rain}%" if rain else "情報なし"
         wind_text.value = wind
         wave_text.value = wave
-        temp_text.value = "確認中"
+
+        max_temp_text.value = max_temp
+        min_temp_text.value = min_temp
 
         page.update()
 
